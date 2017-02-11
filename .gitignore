@@ -16,7 +16,6 @@ interface/
 *~
 .*
 *.o
-*.espfs
 *.a
 
 # eclipse files
