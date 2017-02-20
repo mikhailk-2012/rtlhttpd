@@ -4,7 +4,7 @@
 make -C pick_padding_checksum
 
 # download librtlhttpd
-git clone -b rtl8710 git@bitbucket.org:f28/librtlhttpd.git
+git clone -b rtl8710 https://f28@bitbucket.org/f28/librtlhttpd.git
 
 cd librtlhttpd
 
