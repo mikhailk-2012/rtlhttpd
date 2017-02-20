@@ -5,15 +5,18 @@ CFLAGS += -mcpu=cortex-m3 -mthumb -g2 -Os -std=gnu99
 CFLAGS += -fno-common -fmessage-length=0 -ffunction-sections -fdata-sections -fomit-frame-pointer -fno-short-enums -fsigned-char 
 CFLAGS += -w -Wno-pointer-sign    
 LFLAGS = -mcpu=cortex-m3 -mthumb -g -Os --specs=nano.specs -nostartfiles 
-LFLAGS += -Wl,--gc-sections -Wl,--cref -Wl,--entry=Reset_Handler -Wl,--no-enum-size-warning -Wl,--no-wchar-size-warning
+LFLAGS += -Wl,--gc-sections -Wl,--cref -Wl,--entry=Reset_Handler -Wl,--no-enum-size-warning -Wl,--no-wchar-size-warning 
+
+LFLAGS += -Wl,-nostdlib
+LFLAGS += -Wl,--undefined=uxTopUsedPriority
 
 # LIBS
 # -------------------------------------------------------------------
 LIBS =
-all: LIBS +=_platform_new _wlan _p2p _wps _rtlstd _websocket _sdcard _xmodem m c nosys gcc _mdns
-mp: LIBS +=_platform_new _wlan_mp _p2p _wps _rtlstd _websocket _sdcard _xmodem m c nosys gcc _mdns
-PATHLIBS = sdk/component/soc/realtek/8195a/misc/bsp/lib/common/GCC/
-LDFILE = rlx8195A-symbol-v03-img2.ld
+all: LIBS +=_platform_new _wlan _p2p _wps _rtlstd _websocket _sdcard _xmodem _mdns m c nosys gcc
+mp: LIBS +=_platform_new _wlan_mp _p2p _wps _rtlstd _websocket _sdcard _xmodem _mdns m c nosys gcc
+PATHLIBS = sdk/component/soc/realtek/8195a/misc/bsp/lib/common/GCC
+LDFILE = rlx8195A-symbol-v04-img2.ld
 BOOTS = sdk/component/soc/realtek/8195a/misc/bsp/image
 
 # Include folder list
@@ -51,6 +54,7 @@ INCLUDES += sdk/component/soc/realtek/8195a/cmsis
 INCLUDES += sdk/component/soc/realtek/8195a/cmsis/device
 INCLUDES += sdk/component/soc/realtek/8195a/fwlib
 INCLUDES += sdk/component/soc/realtek/8195a/fwlib/rtl8195a
+INCLUDES += sdk/component/soc/realtek/8195a/misc/rtl_std_lib
 INCLUDES += sdk/component/soc/realtek/8195a/misc/rtl_std_lib/include
 INCLUDES += sdk/component/common/drivers
 INCLUDES += sdk/component/common/drivers/wlan/realtek/include
@@ -65,12 +69,11 @@ INCLUDES += sdk/component/common/utilities
 INCLUDES += sdk/component/soc/realtek/8195a/misc/rtl_std_lib/include
 INCLUDES += sdk/component/common/application/apple/WACServer/External/Curve25519
 INCLUDES += sdk/component/common/application/apple/WACServer/External/GladmanAES
-#INCLUDES += sdk/component/soc/realtek/8195a/fwlib/ram_lib/usb_otg/include
+INCLUDES += sdk/component/soc/realtek/8195a/fwlib/ram_lib/usb_otg/include
 INCLUDES += sdk/component/common/media/codec
-#INCLUDES += sdk/component/common/drivers/usb_class/host/uvc/inc
-#INCLUDES += sdk/component/common/drivers/usb_class/device
-#INCLUDES += sdk/component/common/drivers/usb_class/device/class
-INCLUDES += sdk/component/common/file_system/fatfs
+INCLUDES += sdk/component/common/drivers/usb_class/host/uvc/inc
+INCLUDES += sdk/component/common/drivers/usb_class/device
+INCLUDES += sdk/component/common/drivers/usb_class/device/class sdk/component/common/file_system/fatfs
 INCLUDES += sdk/component/common/file_system/fatfs/r0.10c/include
 INCLUDES += sdk/component/common/drivers/sdio/realtek/sdio_host/inc
 INCLUDES += sdk/component/common/audio sdk/component/common/drivers/i2s
@@ -80,15 +83,20 @@ INCLUDES += sdk/component/common/application/xmodem
 # -------------------------------------------------------------------
 SRC_C =
 DRAM_C =
+#std_lib
+SRC_C += sdk/component/soc/realtek/8195a/misc/rtl_std_lib/lib_rtlstd/ram_libc.c 
+SRC_C += sdk/component/soc/realtek/8195a/misc/rtl_std_lib/lib_rtlstd/ram_libgloss_retarget.c
+SRC_C += sdk/component/soc/realtek/8195a/misc/rtl_std_lib/lib_rtlstd/rtl_eabi_cast_ram.c
+SRC_C += sdk/component/soc/realtek/8195a/misc/rtl_std_lib/lib_rtlstd/rtl_math_ram.c
 #cmsis
 SRC_C += sdk/component/soc/realtek/8195a/cmsis/device/system_8195a.c
 
 #console
-#SRC_C += sdk/component/common/api/at_cmd/atcmd_ethernet.c
+SRC_C += sdk/component/common/api/at_cmd/atcmd_ethernet.c
 SRC_C += sdk/component/common/api/at_cmd/atcmd_lwip.c
 SRC_C += sdk/component/common/api/at_cmd/atcmd_sys.c
 SRC_C += sdk/component/common/api/at_cmd/atcmd_wifi.c
-#SRC_C += sdk/component/common/api/at_cmd/log_service.c
+SRC_C += sdk/component/common/api/at_cmd/log_service.c
 SRC_C += sdk/component/soc/realtek/8195a/misc/driver/low_level_io.c
 SRC_C += sdk/component/soc/realtek/8195a/misc/driver/rtl_consol.c
 
@@ -153,6 +161,7 @@ SRC_C += sdk/component/common/drivers/wlan/realtek/src/osdep/lwip_intf.c
 SRC_C += sdk/component/common/network/lwip/lwip_v1.4.1/port/realtek/freertos/sys_arch.c
 SRC_C += sdk/component/common/network/dhcp/dhcps.c
 SRC_C += sdk/component/common/network/sntp/sntp.c
+SRC_C += sdk/component/common/network/netbios/netbios.c
 
 #network - mdns
 SRC_C += sdk/component/common/network/mDNS/mDNSPlatform.c
@@ -212,7 +221,7 @@ SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_gdma.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_gpio.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_i2c.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_i2s.c
-#SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_mii.c
+SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_mii.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_nfc.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_pcm.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_pwm.c
@@ -230,7 +239,7 @@ SRC_C += sdk/component/soc/realtek/8195a/fwlib/rtl8195a/src/rtl8195a_gdma.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/rtl8195a/src/rtl8195a_gpio.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/rtl8195a/src/rtl8195a_i2c.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/rtl8195a/src/rtl8195a_i2s.c
-#SRC_C += sdk/component/soc/realtek/8195a/fwlib/rtl8195a/src/rtl8195a_mii.c
+SRC_C += sdk/component/soc/realtek/8195a/fwlib/rtl8195a/src/rtl8195a_mii.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/rtl8195a/src/rtl8195a_nfc.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/rtl8195a/src/rtl8195a_pwm.c
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/rtl8195a/src/rtl8195a_ssi.c
@@ -329,11 +338,11 @@ SRC_C += sdk/component/common/utilities/webserver.c
 SRC_C += sdk/component/common/utilities/xml.c
 
 #utilities - FatFS
-#SRC_C += sdk/component/common/file_system/fatfs/fatfs_ext/src/ff_driver.c
-#SRC_C += sdk/component/common/file_system/fatfs/r0.10c/src/diskio.c
-#SRC_C += sdk/component/common/file_system/fatfs/r0.10c/src/ff.c
-#SRC_C += sdk/component/common/file_system/fatfs/r0.10c/src/option/ccsbcs.c
-#SRC_C += sdk/component/common/file_system/fatfs/disk_if/src/sdcard.c
+SRC_C += sdk/component/common/file_system/fatfs/fatfs_ext/src/ff_driver.c
+SRC_C += sdk/component/common/file_system/fatfs/r0.10c/src/diskio.c
+SRC_C += sdk/component/common/file_system/fatfs/r0.10c/src/ff.c
+SRC_C += sdk/component/common/file_system/fatfs/r0.10c/src/option/ccsbcs.c
+SRC_C += sdk/component/common/file_system/fatfs/disk_if/src/sdcard.c
 
 #utilities - xmodem update
 SRC_C += sdk/component/common/application/xmodem/uart_fw_update.c
@@ -373,8 +382,13 @@ ADD_SRC_C += sdk/component/common/example/example_entry.c
 #=============================================
 # PROJECT
 #=============================================
+# openocd freertos helper
+ADD_SRC_C += project/src/FreeRTOS-openocd.c
 #user main
 ADD_SRC_C += project/src/user/main.c
+ADD_SRC_C += project/src/user/wc_mgr.c
+ADD_SRC_C += project/src/user/http_server.c
+ADD_SRC_C += project/src/user/cgi-test.c
 INCLUDES += project/inc/user
 
 # components
