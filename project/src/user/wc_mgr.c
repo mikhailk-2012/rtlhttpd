@@ -129,6 +129,21 @@ int wlan_reconnect(u8 *data, uint32_t len) {
 	rtl_printf("%s\n", __FUNCTION__);
 	return 0;
 }
+int write_reconnect_cb(u8 *data, uint32_t len)
+{
+	rtl_printf("%s\n", __FUNCTION__);
+	return 0;
+}
+
+extern void (*p_wlan_autoreconnect_hdl)(rtw_security_t, char*, int, char*, int, int);
+extern void wifi_autoreconnect_hdl  (rtw_security_t, char*, int, char*, int, int);
+// (not work if lib_wlan_mp.a ?)
+int sta_autoreconnect_setup(void)
+{
+	p_wlan_autoreconnect_hdl = wifi_autoreconnect_hdl;
+    //WLAN0_NAME, mode, retry_times, timeout
+    return wext_set_autoreconnect(WLAN0_NAME, 1, 20, 7);
+}
 
 
 void wc_start(void) {
@@ -143,7 +158,7 @@ void wc_start(void) {
 	wifi.ssid.len = strlen(ssid);
 	memset((void*)&wifi.ssid.val[0], 0, sizeof(&wifi.ssid.val));
 	memcpy((void*)&wifi.ssid.val[0], (void*)ssid, wifi.ssid.len);
-	wifi.security_type = RTW_SECURITY_OPEN;   //RTW_SECURITY_WPA2_AES_PSK;
+	wifi.security_type = RTW_SECURITY_OPEN;   // RTW_SECURITY_WPA2_AES_PSK;
 	wifi.password = "0123456789"; //
 	wifi.password_len = strlen(wifi.password);
 	wifi.key_id =0;
@@ -161,7 +176,9 @@ void wc_start(void) {
 
 	p_wlan_init_done_callback = NULL;
 	// Call back from application layer after wifi_connection success
-	p_write_reconnect_ptr = NULL; //wlan_reconnect;
+	p_write_reconnect_ptr = write_reconnect_cb; //wlan_reconnect;
+
+
 
 	LwIP_Init();
 
@@ -220,6 +237,7 @@ void wc_start(void) {
 
 	show_info(2);
 
+	sta_autoreconnect_setup();
 
 	rtl_printf("[Wifi_on]: RAM heap\t%d bytes\tTCM heap\t%d bytes\n",
 			xPortGetFreeHeapSize(), tcm_heap_freeSpace());
@@ -237,7 +255,7 @@ void wc_start(void) {
 			xPortGetFreeHeapSize(), tcm_heap_freeSpace());
 	if(ret != RTW_SUCCESS) {
 		rtl_printf("ERROR: Operation failed! Error=%d\n", ret);
-		goto exit_fail;
+		//goto exit_fail;
 	} else {
 		// Start DHCPClient
 		LwIP_DHCP(0, DHCP_START);
@@ -250,7 +268,7 @@ void wc_start(void) {
 
 	}
 
-	//wifi_set_autoreconnect(1);
+
 
 	show_info(3);
 
