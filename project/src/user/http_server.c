@@ -17,6 +17,7 @@
 #include "platform.h"
 #include "cgiwebsocket.h"
 #include "cgiflash_rtl.h"
+#include "cgiwifi.h"
 #include "cgi-test.h"
 #include "httpdespfs.h"
 #include "soc_rtl8710_httpd_func.h"
@@ -153,6 +154,16 @@ HttpdBuiltInUrl builtInUrls[]=
 
 		{"/led.tpl", cgiEspFsTemplate, tplLed},
 		{"/led.cgi", cgiLed, NULL},
+
+		{"/wifi", cgiRedirect, "/wifi/wifi.tpl"},
+		{"/wifi/", cgiRedirect, "/wifi/wifi.tpl"},
+		{"/wifi/wifi.tpl", cgiEspFsTemplate, tplWlan},
+		{"/wifi/wifiscan.cgi", cgiWiFiScan, NULL},
+		/*
+		{"/wifi/connect.cgi", cgiWiFiConnect, NULL},
+		{"/wifi/connstatus.cgi", cgiWiFiConnStatus, NULL},
+		{"/wifi/setmode.cgi", cgiWiFiSetMode, NULL},
+		*/
 
 		{"/websocket/ws.cgi", cgiWebsocket, myWebsocketConnect},
 		{"/websocket/echo.cgi", cgiWebsocket, myEchoWebsocketConnect},
