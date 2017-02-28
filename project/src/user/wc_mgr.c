@@ -31,15 +31,6 @@
 rtw_mode_t wifi_mode = RTW_MODE_STA_AP; //RTW_MODE__NONE;
 
 
-#ifndef WLAN0_NAME
-#define WLAN0_NAME		"wlan0"
-#endif
-
-#ifndef WLAN1_NAME
-#define WLAN1_NAME      "wlan1"
-#endif
-
-
 #if CONFIG_LWIP_LAYER
 extern struct netif xnetif[NET_IF_NUM];
 #endif
@@ -84,7 +75,7 @@ static void init_wifi_struct(void)
 	ap.channel = 1;
 }
 
-static void LoadWifiSetting()
+static void get_wifi_setting_from_if()
 {
 	const char *ifname = WLAN0_NAME;
 
@@ -145,20 +136,18 @@ int sta_autoreconnect_setup(void)
     return wext_set_autoreconnect(WLAN0_NAME, 1, 20, 7);
 }
 
-
-void wc_start(void) {
-	int  ret;
-	void *semaphore = NULL;
-	int timeout = 10000/200;
+void reset_wifi_settings(void) {
 	char* ssid;
+
+	rtl_printf("%s\n", __func__);
 
 	//--------- Default wi-fi settigns ---------
 	// STATION settings
-	ssid = "HOMEAP";
+	ssid = "HOMEIP";
 	wifi.ssid.len = strlen(ssid);
 	memset((void*)&wifi.ssid.val[0], 0, sizeof(&wifi.ssid.val));
 	memcpy((void*)&wifi.ssid.val[0], (void*)ssid, wifi.ssid.len);
-	wifi.security_type = RTW_SECURITY_OPEN;   // RTW_SECURITY_WPA2_AES_PSK;
+	wifi.security_type = RTW_SECURITY_OPEN;  //RTW_SECURITY_WPA2_AES_PSK;
 	wifi.password = "0123456789"; //
 	wifi.password_len = strlen(wifi.password);
 	wifi.key_id =0;
@@ -173,6 +162,26 @@ void wc_start(void) {
 	ap.password = "0123456789";
 	ap.password_len = strlen(ap.password);
 	//------------------------------------------
+}
+void load_wifi_settings(void) {
+	rtl_printf("%s\n", __func__);
+#if 0
+	// ...
+	// load settings from flash
+	// ...
+#else
+	reset_wifi_settings();
+#endif
+}
+
+
+void wc_start(void) {
+	int  ret;
+	void *semaphore = NULL;
+	int timeout = 10000/200;
+
+
+
 
 	p_wlan_init_done_callback = NULL;
 	// Call back from application layer after wifi_connection success

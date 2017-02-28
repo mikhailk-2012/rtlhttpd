@@ -9,6 +9,10 @@
 #include <platform/platform_stdlib.h>
 #include "hal_crypto.h"
 
+#include "hal_platform.h"
+#include "hal_peri_on.h"
+#include "rtl8195a_gpio.h"
+
 #include "main.h"
 #include "wc_mgr.h"
 
@@ -26,8 +30,44 @@
 
 
 
+uint32_t check_wifi_settings_reset(void)
+{
+	gpio_t button_gpio;
+	uint32 a,b;
+	const uint32_t time=1000;
+
+#if WIFI_RESET_SETTINGS_PIN == PB_1
+	HalPinCtrlRtl8195A(LOG_UART, 0, 0);  // disconnect LOG UART
+#endif
+	gpio_init(&button_gpio, WIFI_RESET_SETTINGS_PIN);
+	gpio_dir(&button_gpio, PIN_INPUT);     // Direction: Input
+	gpio_mode(&button_gpio, PullUp);       // Pull-High
+
+	a=7;
+	for (b=0; b<time; b++) {
+		HalDelayUs(1000);
+		if (gpio_read(&button_gpio))
+			a>>=1;
+		else
+			a++;
+		if (a ==0)
+			break;
+	}
+	gpio_deinit(&button_gpio);
+#if WIFI_RESET_SETTINGS_PIN == PB_1
+	HalPinCtrlRtl8195A(LOG_UART, 0, 1);  // connect LOG UART
+#endif
+	HalDelayUs(10000); // uart recovery time
+	if (a >= (time - (time>>5)))
+		a=1;
+	else
+		a=0;
+	return a;
+}
+
 void main(void)
 {
+	uint32_t wifi_reset;
 	//#if DEBUG_MAIN_LEVEL > 0
 	//	vPortFree(pvPortMalloc(4)); // Init RAM heap
 	//	fATST(NULL); // RAM/TCM/Heaps info
@@ -58,6 +98,14 @@ void main(void)
 	if ( rtl_cryptoEngine_init() != 0 )
 	{
 		DiagPrintf("crypto engine init failed\r\n");
+	}
+
+
+	if (check_wifi_settings_reset()) {
+		reset_wifi_settings();
+	}
+	else {
+		load_wifi_settings();
 	}
 
 
