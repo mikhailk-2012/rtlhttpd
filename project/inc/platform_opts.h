@@ -20,7 +20,7 @@
 #if CONFIG_LOG_HISTORY
 #define LOG_HISTORY_LEN    5
 #endif
-#define SUPPORT_INTERACTIVE_MOD		1 //on/off wifi_interactive_mode
+#define SUPPORT_INTERACTIVE_MODE 0 //on/off wifi_interactive_mode
 #define CONFIG_LOG_SERVICE_LOCK 0
 #endif
 
@@ -149,13 +149,12 @@
 #undef CONFIG_LOG_SERVICE_LOCK
 #define CONFIG_LOG_SERVICE_LOCK 1
 #else
-#define CONFIG_EXAMPLE_WLAN_FAST_CONNECT 1
+#define CONFIG_EXAMPLE_WLAN_FAST_CONNECT 0
 #endif
 
 //#define CONFIG_EXAMPLE_UART_ADAPTER 1
-//#define CONFIG_EXAMPLE_MDNS 1
+//#define CONFIG_EXAMPLE_MDNS
 #define USE_FLASH_EEP 1
 #define CONFIG_WLAN_CONNECT_CB 1
-
 
 #endif

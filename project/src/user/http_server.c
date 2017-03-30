@@ -21,6 +21,7 @@
 #include "cgi-test.h"
 #include "httpdespfs.h"
 #include "soc_rtl8710_httpd_func.h"
+#include "netbios/netbios.h"
 #include "captdns.h"
 
 #include "http_server.h"
@@ -159,11 +160,11 @@ HttpdBuiltInUrl builtInUrls[]=
 		{"/wifi/", cgiRedirect, "/wifi/wifi.tpl"},
 		{"/wifi/wifi.tpl", cgiEspFsTemplate, tplWlan},
 		{"/wifi/wifiscan.cgi", cgiWiFiScan, NULL},
-		/*
+
 		{"/wifi/connect.cgi", cgiWiFiConnect, NULL},
 		{"/wifi/connstatus.cgi", cgiWiFiConnStatus, NULL},
 		{"/wifi/setmode.cgi", cgiWiFiSetMode, NULL},
-		*/
+
 
 		{"/websocket/ws.cgi", cgiWebsocket, myWebsocketConnect},
 		{"/websocket/echo.cgi", cgiWebsocket, myEchoWebsocketConnect},
@@ -181,7 +182,7 @@ HttpdBuiltInUrl builtInUrls[]=
 };
 
 
-void httpd_start(void)
+void user_start(void)
 {
 	rtl_printf("GPIO init\n");
 	//HalPinCtrlRtl8195A(UART2,0,0);  // uart2 and pa_4 share the same pin
@@ -193,15 +194,16 @@ void httpd_start(void)
 
 	EspFsInitResult e = ESPFS_INIT_RESULT_NO_IMAGE;
 
+	netbios_init();
 	captdnsInit();
 	vTaskDelay(100);
 
-	rtl_printf("[Before espfsInit]: RAM heap\t%d bytes\tTCM heap\t%d bytes\n",
-			xPortGetFreeHeapSize(), tcm_heap_freeSpace());
+	//rtl_printf("[Before espfsInit]: RAM heap\t%d bytes\tTCM heap\t%d bytes\n",
+	//		xPortGetFreeHeapSize(), tcm_heap_freeSpace());
 	e=espFsInit((void*)FLASH_APP_BASE);
 
-	rtl_printf("[After espfsInit]: RAM heap\t%d bytes\tTCM heap\t%d bytes\n",
-			xPortGetFreeHeapSize(), tcm_heap_freeSpace());
+	//rtl_printf("[After espfsInit]: RAM heap\t%d bytes\tTCM heap\t%d bytes\n",
+	//		xPortGetFreeHeapSize(), tcm_heap_freeSpace());
 	httpdInit(builtInUrls, 80);
 
 	if (e==0)

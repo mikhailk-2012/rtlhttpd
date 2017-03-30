@@ -208,4 +208,6 @@ See http://www.FreeRTOS.org/RTOS-Cortex-M3-M4.html. */
 //#define RTK_MODE_TIMER
 
 
+#define INCLUDE_uxTaskGetStackHighWaterMark 1
+
 #endif /* FREERTOS_CONFIG_H */

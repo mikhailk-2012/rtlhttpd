@@ -4,7 +4,7 @@ mp: ram_all_mp
 
 .PHONY: ram_all
 ram_all:
-	@$(MAKE) -f sdkbuild.mk
+	@$(MAKE) -j -f sdkbuild.mk
 	@$(MAKE) -f flasher.mk genbin1 genbin23
 
 webfs:
@@ -12,7 +12,7 @@ webfs:
 
 .PHONY: ram_all_mp
 ram_all_mp:
-	@$(MAKE) -f sdkbuild.mk mp
+	@$(MAKE) -j -f sdkbuild.mk mp
 	@$(MAKE) -f flasher.mk mp
 	
 .PHONY: clean  clean_all
@@ -54,5 +54,7 @@ readfullflash:
 
 .PHONY:	prerequirement
 prerequirement:
-#	@$(file >DEPENDENCY_LIST.txt,$(DEPENDENCY_LIST))
-	
+	@$(file >DEPENDENCY_LIST.txt,$(DEPENDENCY_LIST))
+
+#TARGETTYPE := APP
+#TARGETNAME := build\obj\build.axf

@@ -10,6 +10,6 @@
 
 
 #define FLASH_APP_BASE  0xd0000
-void httpd_start(void);
+void user_start(void);
 
 #endif /* HTTP_SERVER_H_ */

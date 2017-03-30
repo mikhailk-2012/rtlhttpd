@@ -3,11 +3,13 @@
 #---------------------------
 SDK_PATH = ../RTL00MP3/RTL00_SDKV35a/
 GCC_PATH = /opt/gcc-arm-none-eabi/bin/
+#GCC_PATH = d:/MCU/GNU_Tools_ARM_Embedded/5.2_2015q4/bin/# + or set in PATH
 #OPENOCD_PATH = d:/MCU/OpenOCD/bin/# + or set in PATH
-OPENOCD_PATH =
 #TOOLS_PATH ?= $(SDK_PATH)component/soc/realtek/8195a/misc/iar_utility/common/tools/
 TOOLS_PATH ?= ../RTL8710_SDK_Pick_Padding_Checksum/
 FLASHER_PATH ?= ../rtl8710_openocd/script/
+#FLASHER_PATH ?= flasher/
+JLINK_PATH ?= D:/MCU/SEGGER/JLink_V610a/
 #---------------------------
 # Default
 #---------------------------
@@ -31,7 +33,7 @@ ELFFILE ?= $(OBJ_DIR)/$(TARGET).axf
 
 # Make bunary tools
 ifneq ($(shell uname), Linux)
-#EXE = .exe
+EXE = .exe
 endif
 PICK = $(TOOLS_PATH)pick$(EXE)
 PADDING = $(TOOLS_PATH)padding$(EXE)

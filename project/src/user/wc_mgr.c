@@ -28,7 +28,7 @@
 #include "wc_mgr.h"
 #include "http_server.h"
 
-rtw_mode_t wifi_mode = RTW_MODE_STA_AP; //RTW_MODE__NONE;
+//rtw_mode_t wifi_mode = RTW_MODE_STA_AP; //RTW_MODE__NONE;
 
 
 #if CONFIG_LWIP_LAYER
@@ -41,7 +41,7 @@ extern struct netif xnetif[NET_IF_NUM];
 typedef int (*wlan_init_done_ptr)(void);
 typedef int (*write_reconnect_ptr)(uint8_t *data, uint32_t len);
 extern init_done_ptr p_wlan_init_done_callback;
-extern write_reconnect_ptr p_write_reconnect_ptr;
+//extern write_reconnect_ptr p_write_reconnect_ptr;
 
 static rtw_ap_info_t ap = {0};
 
@@ -143,11 +143,11 @@ void reset_wifi_settings(void) {
 
 	//--------- Default wi-fi settigns ---------
 	// STATION settings
-	ssid = "HOMEIP";
+	ssid = "HOMEAP";
 	wifi.ssid.len = strlen(ssid);
 	memset((void*)&wifi.ssid.val[0], 0, sizeof(&wifi.ssid.val));
 	memcpy((void*)&wifi.ssid.val[0], (void*)ssid, wifi.ssid.len);
-	wifi.security_type = RTW_SECURITY_OPEN;  //RTW_SECURITY_WPA2_AES_PSK;
+	wifi.security_type = RTW_SECURITY_OPEN; //RTW_SECURITY_WPA2_AES_PSK;
 	wifi.password = "0123456789"; //
 	wifi.password_len = strlen(wifi.password);
 	wifi.key_id =0;
@@ -184,8 +184,6 @@ void wc_start(void) {
 
 
 	p_wlan_init_done_callback = NULL;
-	// Call back from application layer after wifi_connection success
-	p_write_reconnect_ptr = write_reconnect_cb; //wlan_reconnect;
 
 
 
@@ -211,7 +209,7 @@ void wc_start(void) {
 			ap.channel			//int channel
 	);
 	if (ret != RTW_SUCCESS) {
-		DiagPrintfPatch("ERROR: Operation failed!\n\n");
+		rtl_printf("ERROR: Operation failed!\n\n");
 		return;
 	}
 	while(1) {
@@ -219,14 +217,14 @@ void wc_start(void) {
 
 		if(wext_get_ssid(WLAN1_NAME, (unsigned char *) essid) > 0) {
 			if(strcmp((const char *) essid, (const char *)ap.ssid.val) == 0) {
-				DiagPrintfPatch("%s started\n", ap.ssid.val);
+				rtl_printf("%s started\n", ap.ssid.val);
 				ret = RTW_SUCCESS;
 				break;
 			}
 		}
 
 		if(timeout == 0) {
-			DiagPrintfPatch("ERROR: Start AP timeout!\n");
+			rtl_printf("ERROR: Start AP timeout!\n");
 			ret = RTW_TIMEOUT;
 			break;
 		}
@@ -288,5 +286,6 @@ void wc_start(void) {
 	exit_fail:
 	vTaskDelete(NULL);
 }
+
 
 
