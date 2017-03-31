@@ -226,7 +226,7 @@ static void   reassTimerCb(void *arg) {
 }
 #endif
 
-int cgiWiFiSetApSSID(HttpdConnData *connData) {
+httpd_cgi_state cgiWiFiSetApSSID(HttpdConnData *connData) {
 	char *buff;
 
 	buff=rtw_zmalloc(128);
@@ -259,7 +259,7 @@ int cgiWiFiSetApSSID(HttpdConnData *connData) {
 
 //This cgi uses the routines above to connect to a specific access point with the
 //given ESSID using the given password.
-int   cgiWiFiConnect(HttpdConnData *connData) {
+httpd_cgi_state cgiWiFiConnect(HttpdConnData *connData) {
 	char *essid;
 	char *passwd;
 	//static os_timer_t reassTimer;
@@ -309,7 +309,7 @@ int   cgiWiFiConnect(HttpdConnData *connData) {
 
 //This cgi uses the routines above to connect to a specific access point with the
 //given ESSID using the given password.
-int   cgiWiFiSetMode(HttpdConnData *connData) {
+httpd_cgi_state cgiWiFiSetMode(HttpdConnData *connData) {
 	int len;
 	char *buff;
 
@@ -335,7 +335,7 @@ int   cgiWiFiSetMode(HttpdConnData *connData) {
 }
 
 
-int   cgiWiFiConnStatus(HttpdConnData *connData) {
+httpd_cgi_state cgiWiFiConnStatus(HttpdConnData *connData) {
 	char *buff;
 	int len, st;
 	struct ip_info info;
@@ -424,7 +424,7 @@ static rtw_result_t ap_scan_result_handler( rtw_scan_handler_result_t* malloced_
 //This CGI is called from the bit of AJAX-code in wifi.tpl. It will initiate a
 //scan for access points and if available will return the result of an earlier scan.
 //The result is embedded in a bit of JSON parsed by the javascript in wifi.tpl.
-int   cgiWiFiScan(HttpdConnData *connData) {
+httpd_cgi_state cgiWiFiScan(HttpdConnData *connData) {
 
 	int pos=(int)connData->cgiData;
 	int len, totlen;
@@ -452,17 +452,17 @@ int   cgiWiFiScan(HttpdConnData *connData) {
 
 	if (ap_scan_state ==1) {
 		//We're still scanning. Tell Javascript code that.
-		len=sprintf(buff, "{\n \"result\": { \n\"inProgress\": \"1\"\n }\n}\n");
+		len=sprintf(buff, "{\n \"result\": { \n\"inProgress\":1\n }\n}\n");
 		httpdSend(connData, buff, len);
 	}
 	else {
 		//Scan completed. Send AP list
 		if (pos==0) {
-			len=sprintf(buff, "{\n \"result\": { \n\"inProgress\": \"0\", \n\"APs\": [\n");
+			len=sprintf(buff, "{\n \"result\": { \n\"inProgress\":0, \n\"APs\": [\n");
 			httpdSend(connData, buff, len);
 		}
 		while (pos < ApNum) {
-			len = sprintf(buff, "{\"essid\": \"%s\", \"bssid\": \"" MAC_FMT "\", \"rssi\": \"%d\", \"enc\": \"%d\", \"channel\": \"%d\"}%s\n",
+			len = sprintf(buff, "{\"essid\": \"%s\", \"bssid\": \"" MAC_FMT "\", \"rssi\": %d, \"enc\": %d, \"channel\": %d }%s\n",
 					scanresult[pos].SSID.val, MAC_ARG(scanresult[pos].BSSID.octet),
 					scanresult[pos].signal_strength,
 					scanresult[pos].security,
@@ -487,7 +487,7 @@ int   cgiWiFiScan(HttpdConnData *connData) {
 }
 
 //Template code for the WLAN page.
-int tplWlan(HttpdConnData *connData, char *token, void **arg) {
+httpd_cgi_state tplWlan(HttpdConnData *connData, char *token, void **arg) {
 	char *buff;
 	rtw_wifi_setting_t stconf;
 
