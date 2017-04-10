@@ -30,6 +30,8 @@
 #include <dhcp/dhcps.h>
 #include "lwip/tcp_impl.h"
 
+#include "http_server.h"
+
 /* ---------------------------------------------------
   *  Customized Signature (Image Name)
   * ---------------------------------------------------*/
@@ -127,14 +129,9 @@ void main(void)
 		load_wifi_settings();
 	}
 
-#if 0
-	/* wlan intialization */
-	xTaskCreate(wc_start, "wc_start", 4096, NULL, 3, NULL);
-
-#else
 	/* wlan & user_start intialization */
-	xTaskCreate(wifi_init_thrd, "wc_start", 1024, NULL, tskIDLE_PRIORITY + 0 + PRIORITIE_OFFSET, NULL);
-#endif
+		xTaskCreate(user_init_thrd, "user_init", 1024, NULL, tskIDLE_PRIORITY + 0 + PRIORITIE_OFFSET, NULL);
+
 
 	DBG_8195A("Main start\n");
 	DiagPrintf("\nCLK CPU\t\t%d Hz\nRAM heap\t%d bytes\tTCM heap\t%d bytes\n",

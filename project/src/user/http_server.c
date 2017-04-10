@@ -149,35 +149,50 @@ CgiUploadFlashRtl_t uploadParams = {
 };
 HttpdBuiltInUrl builtInUrls[]=
 {
-		{"*", cgiRedirectApClientToHostname, "rtl.nonet"},
-		{"/", cgiRedirect, "/index.tpl"},
-		{"/index.tpl", cgiEspFsTemplate, tplCounter},
+		/*{"*", cgiRedirectApClientToHostname, "rtl.nonet"},*/
+		//{"/", cgiRedirect, "/index.tpl"},
+		ROUTE_REDIRECT("/", "/index.tpl"),
+		//{"/index.tpl", cgiEspFsTemplate, tplCounter},
+		ROUTE_TPL_FILE("/index.tpl", tplCounter, "/index.tpl"),
 
-		{"/led.tpl", cgiEspFsTemplate, tplLed},
-		{"/led.cgi", cgiLed, NULL},
+		//{"/led.tpl", cgiEspFsTemplate, tplLed},
+		ROUTE_TPL_FILE("/led.tpl", tplLed, "/led.tpl"),
+		//{"/led.cgi", cgiLed, NULL},
+		ROUTE_CGI("/led.cgi", cgiLed),
 
-		{"/wifi", cgiRedirect, "/wifi/wifi.tpl"},
-		{"/wifi/", cgiRedirect, "/wifi/wifi.tpl"},
-		{"/wifi/wifi.tpl", cgiEspFsTemplate, tplWlan},
-		{"/wifi/wifiscan.cgi", cgiWiFiScan, NULL},
+		ROUTE_REDIRECT("/wifi", "/wifi/wifi.tpl"),
+		ROUTE_REDIRECT("/wifi/", "/wifi/wifi.tpl"),
+		ROUTE_TPL_FILE("/wifi/wifi.tpl", tplWlan, "/wifi/wifi.tpl"),
+		ROUTE_CGI("/wifi/wifiscan.cgi", cgiWiFiScan),
 
 		{"/wifi/connect.cgi", cgiWiFiConnect, NULL},
 		{"/wifi/connstatus.cgi", cgiWiFiConnStatus, NULL},
 		{"/wifi/setmode.cgi", cgiWiFiSetMode, NULL},
 
 
-		{"/websocket/ws.cgi", cgiWebsocket, myWebsocketConnect},
-		{"/websocket/echo.cgi", cgiWebsocket, myEchoWebsocketConnect},
+		//{"/websocket/ws.cgi", cgiWebsocket, myWebsocketConnect},
+		ROUTE_WS("/websocket/ws.cgi", myWebsocketConnect),
+		//{"/websocket/echo.cgi", cgiWebsocket, myEchoWebsocketConnect},
+		ROUTE_WS("/websocket/echo.cgi", myEchoWebsocketConnect),
 
-		{"/flash/", cgiRedirect, "/flash/index.html"},
-		{"/flash/upload", cgiUploadFirmware, &uploadParams},
-		{"/flash/reboot", cgiRebootFirmware, NULL},
+		//{"/flash/", cgiRedirect, "/flash/index.html"},
+		ROUTE_REDIRECT("/flash", "/flash/index.html"),
+		ROUTE_REDIRECT("/flash/", "/flash/index.html"),
+		//{"/flash/upload", cgiUploadFirmware, &uploadParams},
+		ROUTE_CGI_ARG("/flash/upload", cgiUploadFirmware, &uploadParams),
+		//{"/flash/reboot", cgiRebootFirmware, NULL},
+		ROUTE_CGI("/flash/reboot", cgiRebootFirmware),
 
-		{"/test", cgiRedirect, "/test/index.html"},
-		{"/test/", cgiRedirect, "/test/index.html"},
-		{"/test/test.cgi", cgiTestbed, NULL},
+		//{"/test", cgiRedirect, "/test/index.html"},
+		ROUTE_REDIRECT("/test", "/test/index.html"),
+		//{"/test/", cgiRedirect, "/test/index.html"},
+		ROUTE_REDIRECT("/test/", "/test/index.html"),
+		//{"/test/test.cgi", cgiTestbed, NULL},
+		ROUTE_CGI("/test/test.cgi", cgiTestbed),
 
-		{"*", cgiEspFsHook, NULL}, //Catch-all cgi function for the filesystem
+		//{"*", cgiEspFsHook, NULL}, //Catch-all cgi function for the filesystem
+		ROUTE_FILE("*", NULL),
+
 		{NULL, NULL, NULL}
 };
 
@@ -214,3 +229,20 @@ void user_start(void)
 	rtl_printf("[After httpdInit]: RAM heap\t%d bytes\tTCM heap\t%d bytes\n",
 			xPortGetFreeHeapSize(), tcm_heap_freeSpace());
 }
+
+
+
+void user_init_thrd(void) {
+
+	wifi_init();
+
+	/* Initilaize the console stack */
+	console_init();
+
+	user_start();
+
+	/* Kill init thread after all init tasks done */
+	vTaskDelete(NULL);
+}
+
+
