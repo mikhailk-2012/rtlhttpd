@@ -46,7 +46,7 @@
 * Especially useful with MEM_LIBC_MALLOC but handle with care regarding execution
 * speed and usage from interrupts!
 */
-#define MEMP_MEM_MALLOC         1
+#define MEMP_MEM_MALLOC         0
     
 /**
  * SYS_LIGHTWEIGHT_PROT==1: if you want inter-task protection for certain
