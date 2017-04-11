@@ -209,7 +209,7 @@ void user_start(void)
 
 	EspFsInitResult e = ESPFS_INIT_RESULT_NO_IMAGE;
 
-	netbios_init();
+	//netbios_init();
 	captdnsInit();
 	vTaskDelay(100);
 
