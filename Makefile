@@ -9,6 +9,8 @@ ram_all:
 
 webfs:
 	@$(MAKE) -f webfs.mk webpages.espfs
+webfs_clean:
+	@$(MAKE) -f webfs.mk clean
 
 .PHONY: ram_all_mp
 ram_all_mp:

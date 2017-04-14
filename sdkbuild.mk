@@ -1,6 +1,7 @@
 
-include sdkset.mk
 include paths.mk
+include sdkset.mk
+
 
 INCFLAGS = $(patsubst %,-I%,$(patsubst sdk/%,$(SDK_PATH)%,$(INCLUDES)))
 
