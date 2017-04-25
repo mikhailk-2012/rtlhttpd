@@ -44,7 +44,7 @@ void ioLed(int ena) {
 static uint8_t currLedState=0;
 
 //Cgi that turns the LED on or off according to the 'led' param in the POST data
-int cgiLed(HttpdConnData *connData) {
+httpd_cgi_state cgiLed(HttpdConnData *connData) {
 	int len;
 	char buff[1024];
 
