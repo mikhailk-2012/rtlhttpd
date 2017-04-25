@@ -1,4 +1,6 @@
 # build dir
+build/bin/*.bin
+build/bin/*.espfs.p
 build/obj/
 build/RTL00MP3/
 
@@ -13,10 +15,16 @@ pick_padding_checksum/checksum
 # openocd stuff
 interface/
 
+# ouput binary
+!build/bin/*.p.bin
+!build/bin/upg_image.bin
+
 *~
 .*
 *.o
 *.a
+
+!.gitignore
 
 # eclipse files
 .cproject

@@ -33,8 +33,8 @@
 #include "http_server.h"
 
 /* ---------------------------------------------------
-  *  Customized Signature (Image Name)
-  * ---------------------------------------------------*/
+ *  Customized Signature (Image Name)
+ * ---------------------------------------------------*/
 #include "section_config.h"
 SECTION(".custom.validate.rodata")
 const unsigned char cus_sig[32] = "rtlhttpd";
@@ -121,16 +121,11 @@ void main(void)
 		DiagPrintf("crypto engine init failed\r\n");
 	}
 
-
-	if (check_wifi_settings_reset()) {
-		reset_wifi_settings();
-	}
-	else {
-		load_wifi_settings();
-	}
+	if (check_wifi_settings_reset())
+		wifi_cfg.load_flg=0;
 
 	/* wlan & user_start intialization */
-		xTaskCreate(user_init_thrd, "user_init", 1024, NULL, tskIDLE_PRIORITY + 0 + PRIORITIE_OFFSET, NULL);
+	xTaskCreate(user_init_thrd, "user_init", 1024, NULL, tskIDLE_PRIORITY + 0 + PRIORITIE_OFFSET, NULL);
 
 
 	DBG_8195A("Main start\n");
@@ -163,19 +158,19 @@ void ShowMemInfo(void)
 
 // Mem info
 void fATST(int argc, char *argv[]) {
-		ShowMemInfo();
+	ShowMemInfo();
 #if 0 //CONFIG_DEBUG_LOG > 1
-		dump_mem_block_list();
-		tcm_heap_dump();
+	dump_mem_block_list();
+	tcm_heap_dump();
 #endif
-		rtl_printf("\n");
+	rtl_printf("\n");
 #if (configGENERATE_RUN_TIME_STATS == 1)
-		char *cBuffer = pvPortMalloc(512);
-		if(cBuffer != NULL) {
-			vTaskGetRunTimeStats((char *)cBuffer);
-			rtl_printf("%s", cBuffer);
-		}
-		vPortFree(cBuffer);
+	char *cBuffer = pvPortMalloc(512);
+	if(cBuffer != NULL) {
+		vTaskGetRunTimeStats((char *)cBuffer);
+		rtl_printf("%s", cBuffer);
+	}
+	vPortFree(cBuffer);
 #endif
 #if defined(configUSE_TRACE_FACILITY) && (configUSE_TRACE_FACILITY == 1) && (configUSE_STATS_FORMATTING_FUNCTIONS == 1)
 	{
@@ -192,45 +187,45 @@ void fATST(int argc, char *argv[]) {
 }
 void print_udp_pcb(void)
 {
-  struct udp_pcb *pcb;
-  bool prt_none = true;
-  rtl_printf("UDP pcbs:\n");
-  for(pcb = udp_pcbs; pcb != NULL; pcb = pcb->next) {
-	  rtl_printf("flg:%02x\t" IPSTR ":%d\t" IPSTR ":%d\trecv:%p\n", pcb->flags, IP2STR(&pcb->local_ip), pcb->local_port, IP2STR(&pcb->remote_ip), pcb->remote_port, pcb->recv );
-	  prt_none = false;
-  }
-  if(prt_none) rtl_printf("none\n");
+	struct udp_pcb *pcb;
+	bool prt_none = true;
+	rtl_printf("UDP pcbs:\n");
+	for(pcb = udp_pcbs; pcb != NULL; pcb = pcb->next) {
+		rtl_printf("flg:%02x\t" IPSTR ":%d\t" IPSTR ":%d\trecv:%p\n", pcb->flags, IP2STR(&pcb->local_ip), pcb->local_port, IP2STR(&pcb->remote_ip), pcb->remote_port, pcb->recv );
+		prt_none = false;
+	}
+	if(prt_none) rtl_printf("none\n");
 }
 /******************************************************************************
  * FunctionName : debug
  * Parameters   :
  * Returns      :
-*******************************************************************************/
+ *******************************************************************************/
 extern const char * const tcp_state_str[];
 void print_tcp_pcb(void)
 {
-  struct tcp_pcb *pcb;
-  rtl_printf("Active PCB states:\n");
-  bool prt_none = true;
-  for(pcb = tcp_active_pcbs; pcb != NULL; pcb = pcb->next) {
-     rtl_printf("Port %d|%d\tflg:%02x\ttmr:%p\t%s\n", pcb->local_port, pcb->remote_port, pcb->flags, pcb->tmr, tcp_state_str[pcb->state]);
-     prt_none = false;
-  }
-  if(prt_none) rtl_printf("none\n");
-  rtl_printf("Listen PCB states:\n");
-  prt_none = true;
-  for(pcb = (struct tcp_pcb *)tcp_listen_pcbs.pcbs; pcb != NULL; pcb = pcb->next) {
-    rtl_printf("Port %d|%d\tflg:%02x\ttmr:%p\t%s\n", pcb->local_port, pcb->remote_port, pcb->flags, pcb->tmr, tcp_state_str[pcb->state]);
-    prt_none = false;
-  }
-  if(prt_none) rtl_printf("none\n");
-  rtl_printf("TIME-WAIT PCB states:\n");
-  prt_none = true;
-  for(pcb = tcp_tw_pcbs; pcb != NULL; pcb = pcb->next) {
-    rtl_printf("Port %d|%d\tflg:%02x\ttmr:%p\t%s\n", pcb->local_port, pcb->remote_port, pcb->flags, pcb->tmr, tcp_state_str[pcb->state]);
-    prt_none = false;
-  }
-  if(prt_none) rtl_printf("none\n");
+	struct tcp_pcb *pcb;
+	rtl_printf("Active PCB states:\n");
+	bool prt_none = true;
+	for(pcb = tcp_active_pcbs; pcb != NULL; pcb = pcb->next) {
+		rtl_printf("Port %d|%d\tflg:%02x\ttmr:%p\t%s\n", pcb->local_port, pcb->remote_port, pcb->flags, pcb->tmr, tcp_state_str[pcb->state]);
+		prt_none = false;
+	}
+	if(prt_none) rtl_printf("none\n");
+	rtl_printf("Listen PCB states:\n");
+	prt_none = true;
+	for(pcb = (struct tcp_pcb *)tcp_listen_pcbs.pcbs; pcb != NULL; pcb = pcb->next) {
+		rtl_printf("Port %d|%d\tflg:%02x\ttmr:%p\t%s\n", pcb->local_port, pcb->remote_port, pcb->flags, pcb->tmr, tcp_state_str[pcb->state]);
+		prt_none = false;
+	}
+	if(prt_none) rtl_printf("none\n");
+	rtl_printf("TIME-WAIT PCB states:\n");
+	prt_none = true;
+	for(pcb = tcp_tw_pcbs; pcb != NULL; pcb = pcb->next) {
+		rtl_printf("Port %d|%d\tflg:%02x\ttmr:%p\t%s\n", pcb->local_port, pcb->remote_port, pcb->flags, pcb->tmr, tcp_state_str[pcb->state]);
+		prt_none = false;
+	}
+	if(prt_none) rtl_printf("none\n");
 }
 void fATLW(int argc, char *argv[]) 	// Info Lwip
 {

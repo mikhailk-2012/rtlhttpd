@@ -85,7 +85,7 @@ BOOT_C =
 
 #bootloader
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/ram_lib/rtl_bios_data.c
-BOOT_C += sdk/component/soc/realtek/8195a/fwlib/ram_lib/rtl_boot.c 
+#BOOT_C += sdk/component/soc/realtek/8195a/fwlib/ram_lib/rtl_boot.c 
 
 #startup
 SRC_C += sdk/component/soc/realtek/8195a/fwlib/ram_lib/startup.c 
@@ -354,7 +354,6 @@ SRC_C += sdk/component/common/file_system/fatfs/disk_if/src/sdcard.c
 # -------------------------------------------------------------------
 ADD_SRC_C = 
 # REVERSED 
-#ADD_SRC_C += sdk/component/soc/realtek/8195a/cmsis/device/app_start.c
 ADD_SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_dac.c
 ADD_SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_common.c
 ADD_SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_soc_ps_monitor.c
@@ -388,15 +387,16 @@ ADD_SRC_C += sdk/component/soc/realtek/8195a/misc/rtl_std_lib/lib_rtlstd/ram_pvv
 #ADD_SRC_C += sdk/component/common/drivers/sdio/realtek/sdio_host/src/sdio_host.c 
 #ADD_SRC_C += sdk/component/soc/realtek/8195a/fwlib/src/hal_sdio_host.c
 #ADD_SRC_C += sdk/component/common/file_system/fatfs/disk_if/src/sdcard.c
-ADD_SRC_C += sdk/component/common/api/wifi_api.c 
+ADD_SRC_C += sdk/component/common/api/wifi_api.c
 #=============================================
 # PROJECT
 #=============================================
 # openocd freertos helper
 ADD_SRC_C += project/src/FreeRTOS-openocd.c
+# my bootloader
+BOOT_C += project/src/rtl_boot_s.c
 #user main
 ADD_SRC_C += project/src/user/main.c
-ADD_SRC_C += project/src/user/wc_mgr.c
 ADD_SRC_C += project/src/user/http_server.c
 ADD_SRC_C += project/src/user/cgi-test.c
 ADD_SRC_C += project/src/user/cgiwifi_rtl.c

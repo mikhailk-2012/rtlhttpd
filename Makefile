@@ -6,11 +6,13 @@ mp: ram_all_mp
 ram_all:
 	@$(MAKE) -j -f sdkbuild.mk
 	@$(MAKE) -f flasher.mk genbin1 genbin23
-
+	
+upg_image: ram_all webfs
+	@$(MAKE) -f flasher.mk upg_image.bin
 webfs:
-	@$(MAKE) -f webfs.mk webpages.espfs
-webfs_clean:
-	@$(MAKE) -f webfs.mk clean
+	@$(MAKE) -f flasher.mk webpages.espfs	
+clean_webfs:
+	@$(MAKE) -f flasher.mk clean_webfs
 
 .PHONY: ram_all_mp
 ram_all_mp:
@@ -18,13 +20,13 @@ ram_all_mp:
 	@$(MAKE) -f flasher.mk mp
 	
 .PHONY: clean  clean_all
-clean:
+clean: clean_webfs
 	@$(MAKE) -f sdkbuild.mk clean
-	@$(MAKE) -f webfs.mk clean
+	@$(MAKE) -f flasher.mk clean
 
-clean_all:
+clean_all: clean_webfs
 	@$(MAKE) -f sdkbuild.mk clean_all
-	@$(MAKE) -f webfs.mk clean
+	@$(MAKE) -f flasher.mk clean
 	
 .PHONY:	debug ramdebug
 debug: 

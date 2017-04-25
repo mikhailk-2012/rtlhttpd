@@ -1,7 +1,8 @@
 # RTL8710 Flasher v0.0.alfa
 # pvvx 21.09.2016
-# sharikov 11.02.2017
+# sharikov 25.04.2017
 -include paths.mk
+-include webfs.mk
 #---------------------------
 #FLASHER = stlink-v2-1
 #FLASHER = stlink-v2
@@ -61,7 +62,7 @@ COMPILED_BOOT=1
 # COMPILED_BOOT_BIN if !defined -> use source startup boot
 #COMPILED_BOOT_BIN=1
 # PADDINGSIZE defined -> image2 OTA
-PADDINGSIZE =44k
+PADDINGSIZE =40k
 NMAPFILE = $(OBJ_DIR)/$(TARGET).nmap
 
 #FLASHER_PATH ?= flasher/
@@ -79,8 +80,8 @@ RAM2NS_IMAGE = $(BIN_DIR)/ram_2.ns.bin
 RAM3_IMAGE = $(BIN_DIR)/sdram.bin
 RAM3P_IMAGE = $(BIN_DIR)/sdram.p.bin
 
-FLASH_IMAGE = $(BIN_DIR)/ram_all.bin
-OTA_IMAGE = $(BIN_DIR)/ota.bin
+UPG_IMAGE = $(BIN_DIR)/upg_image.bin
+#OTA_IMAGE = $(BIN_DIR)/ota.bin
 
 #all: FLASH_IMAGE = $(BIN_DIR)/ram_all.bin
 #all: OTA_IMAGE = $(BIN_DIR)/ota.bin
@@ -91,11 +92,15 @@ TST_IMAGE = $(BIN_DIR)/ram_2.bin
 LD_ADDRESS = 0x1000B000
 ST_ADDRESS = 0x10006068
 
+
+WEBPAGES = webpages.espfs
+
+
 .PHONY: copybin1 genbin1 genbin23 flashburn reset test readfullflash
 .NOTPARALLEL: all mp copybin1 genbin1 genbin23 flashburn reset test readfullflash _endgenbin
 
-all: $(ELFFILE) $(OTA_IMAGE) $(FLASH_IMAGE) _endgenbin
-mp: $(ELFFILE) $(OTA_IMAGE) $(FLASH_IMAGE) _endgenbin
+all: $(ELFFILE) $(RAM1P_IMAGE) $(RAM2P_IMAGE) $(RAM3P_IMAGE) $(UPG_IMAGE) _endgenbin
+mp:  $(ELFFILE) $(RAM1P_IMAGE) $(RAM2P_IMAGE) $(RAM3P_IMAGE) $(UPG_IMAGE) _endgenbin
 
 copybin1:
 #	cp $(patsubst sdk/%,$(SDK_PATH)%,$(BOOTS))/ram_1.r.bin $(BIN_DIR)/ram_1.r.bin
@@ -104,33 +109,32 @@ copybin1:
 #	@$(OBJCOPY) --rename-section .data=.loader.data,contents,alloc,load,readonly,data -I binary -O elf32-littlearm -B arm $(BIN_DIR)/ram_1.r.bin $(OBJ_DIR)/ram_1.r.o
 
 genbin1: $(ELFFILE) $(RAM1P_IMAGE) 
-
-genbin23: $(ELFFILE) $(OTA_IMAGE) $(FLASH_IMAGE) _endgenbin 
+genbin23: $(ELFFILE) $(RAM2P_IMAGE) $(RAM3_IMAGE) $(UPG_IMAGE) _endgenbin 
 
 _endgenbin:
 	@echo "-----------------------------------------------------------"
-	@echo "Image ($(OTA_IMAGE)) size $(shell printf '%d\n' $$(( $$(stat --printf="%s" $(OTA_IMAGE)) )) ) bytes"
-	@echo "Image ($(FLASH_IMAGE)) size $(shell printf '%d\n' $$(( $$(stat --printf="%s" $(FLASH_IMAGE)) )) ) bytes"
+	@echo "Image ($(RAM1P_IMAGE)) size $(shell printf '%d\n' $$(( $$(stat --printf="%s" $(RAM1P_IMAGE)) )) ) bytes"
+	@echo "Image ($(UPG_IMAGE)) size $(shell printf '%d\n' $$(( $$(stat --printf="%s" $(UPG_IMAGE)) )) ) bytes"
 	@echo "==========================================================="  
 
 flashburn:
 	@$(OPENOCD) -f interface/$(FLASHER).cfg -c "transport select swd" -f $(FLASHER_PATH)rtl8710.ocd -c "init" -c "adapter_khz $(FLASHER_SPEED)" -c "reset halt" \
 	-c "rtl8710_flash_auto_erase 1" -c "rtl8710_flash_auto_verify 1" \
 	-c "rtl8710_flash_write $(RAM1P_IMAGE) 0" \
-	-c "rtl8710_flash_write $(RAM2P_IMAGE) 0xb000" \
+	-c "rtl8710_flash_write $(UPG_IMAGE) 0xb000" \
 	-c "rtl8710_reboot" -c "reset run" -c shutdown
 
 flashimage2p: 
 	@$(OPENOCD) -f interface/$(FLASHER).cfg -c "transport select swd" -f $(FLASHER_PATH)rtl8710.ocd -c "init" -c "adapter_khz $(FLASHER_SPEED)" -c "reset halt" \
 	-c "rtl8710_flash_auto_erase 1" -c "rtl8710_flash_auto_verify 1" \
-	-c "rtl8710_flash_write $(RAM2P_IMAGE) 0xb000" \
+	-c "rtl8710_flash_write $(UPG_IMAGE) 0xb000" \
 	-c "rtl8710_reboot" -c "reset run" -c shutdown
 	
-flashweb:
-	@$(OPENOCD) -f interface/$(FLASHER).cfg -c "transport select swd" -f $(FLASHER_PATH)rtl8710.ocd -c "init" -c "adapter_khz $(FLASHER_SPEED)" -c "reset halt" \
-	-c "rtl8710_flash_auto_erase 1" -c "rtl8710_flash_auto_verify 1" \
-	-c "rtl8710_flash_write $(BIN_DIR)/webpages.espfs 0xd0000" \
-	-c "rtl8710_reboot" -c "reset run" -c shutdown
+#flashweb:
+#	@$(OPENOCD) -f interface/$(FLASHER).cfg -c "transport select swd" -f $(FLASHER_PATH)rtl8710.ocd -c "init" -c "adapter_khz $(FLASHER_SPEED)" -c "reset halt" \
+#	-c "rtl8710_flash_auto_erase 1" -c "rtl8710_flash_auto_verify 1" \
+#	-c "rtl8710_flash_write $(BIN_DIR)/webpages.espfs 0xb8000" \
+#	-c "rtl8710_reboot" -c "reset run" -c shutdown
 
 	
 reset:
@@ -166,32 +170,29 @@ $(NMAPFILE): $(ELFFILE)
 	@$(NM) $< | sort > $@
 #	@echo "==========================================================="
 
-$(FLASH_IMAGE): $(RAM1P_IMAGE) $(RAM2P_IMAGE) $(RAM3P_IMAGE)
+$(UPG_IMAGE): $(RAM1P_IMAGE) $(RAM2P_IMAGE) $(RAM3P_IMAGE) webpages.espfs
 	@echo "==========================================================="
-	@echo "Make Flash image ($(FLASH_IMAGE))" 
+	@echo "Make Upgraded Flash image (upg_image.bin)" 
 #	@echo "==========================================================="
 	@mkdir -p $(BIN_DIR)
-	@rm -f $(FLASH_IMAGE) 
-	@cat $(RAM1P_IMAGE) > $(FLASH_IMAGE)
-#	@chmod 777 $(FLASH_IMAGE)
-ifdef PADDINGSIZE
-	@$(PADDING) $(PADDINGSIZE) 0xFF $(FLASH_IMAGE)
-endif	
-	@cat $(RAM2P_IMAGE) >> $(FLASH_IMAGE)
-	@cat $(RAM3P_IMAGE) >> $(FLASH_IMAGE)
-#	@echo "Image ($(FLASH_IMAGE)) size $(shell printf '%d\n' $$(( $$(stat --printf="%s" $(FLASH_IMAGE)) )) ) bytes"
-#	@echo "==========================================================="
-#	@rm $(BIN_DIR)/ram_*.p.bin  
+	@rm -f $(ESPFS_DIR)/upg_image.bin
+#add segment header to webpages	
+	@$(PICK) 0 0 $(ESPFS_DIR)/webpages.espfs $(ESPFS_DIR)/webpages.espfs.p body
+#create multi-segment Image
+	@cat $(ESPFS_DIR)/ram_2.p.bin >$(UPG_IMAGE)
+	@cat $(ESPFS_DIR)/webpages.espfs.p >>$(UPG_IMAGE)
+#end of image marker	
+	@printf '\377\377\377\377\377\377\377\377' >>$(UPG_IMAGE)
 	
-$(OTA_IMAGE): $(RAM2NS_IMAGE) $(RAM3_IMAGE) 
-	@echo "==========================================================="
-	@echo "Make OTA image ($(OTA_IMAGE))"
-	@rm -f $(OTA_IMAGE) 
-	@cat $(RAM2NS_IMAGE) > $(OTA_IMAGE)
-	@cat $(RAM3P_IMAGE) >> $(OTA_IMAGE)
-#	@chmod 777 $(OTA_IMAGE)
-	@$(CHCKSUM) $(OTA_IMAGE) || true
+#$(OTA_IMAGE): $(RAM2NS_IMAGE) $(RAM3_IMAGE) 
 #	@echo "==========================================================="
+#	@echo "Make OTA image ($(OTA_IMAGE))"
+#	@rm -f $(OTA_IMAGE) 
+#	@cat $(RAM2NS_IMAGE) > $(OTA_IMAGE)
+#	@cat $(RAM3P_IMAGE) >> $(OTA_IMAGE)
+##	@chmod 777 $(OTA_IMAGE)
+#	@$(CHCKSUM) $(OTA_IMAGE) || true
+##	@echo "==========================================================="
 
 $(RAM1P_IMAGE): $(ELFFILE) $(NMAPFILE) 
 	@echo "==========================================================="
@@ -238,18 +239,18 @@ $(RAM2P_IMAGE): $(ELFFILE) $(NMAPFILE)
 	@$(OBJCOPY) -j .image2.start.table -j .ram_image2.text -j .ram_image2.rodata -j .ram.data -Obinary $(ELFFILE) $(RAM2_IMAGE)
 	@$(PICK) 0x$(RAM2_START_ADDR) 0x$(RAM2_END_ADDR) $(RAM2_IMAGE) $(RAM2P_IMAGE) body+reset_offset+sig
 
-$(RAM2NS_IMAGE):$(ELFFILE) $(NMAPFILE) 
-	@echo "==========================================================="
-	@echo "Create image2ns ($(RAM2NS_IMAGE))"
+#$(RAM2NS_IMAGE):$(ELFFILE) $(NMAPFILE) 
 #	@echo "==========================================================="
-	mkdir -p $(BIN_DIR)
-	rm -f $(RAM2_IMAGE) $(RAM2NS_IMAGE)
-	$(eval RAM2_START_ADDR = $(shell grep __ram_image2_text $(NMAPFILE) | grep _start__ | awk '{print $$1}'))
-	$(eval RAM2_END_ADDR = $(shell grep __ram_image2_text $(NMAPFILE) | grep _end__ | awk '{print $$1}'))
-	$(if $(RAM2_START_ADDR),,$(error "Not found __ram_image2_text_start__!"))
-	$(if $(RAM2_END_ADDR),,$(error "Not found __ram_image2_text_end__!"))
-	$(OBJCOPY) -j .image2.start.table -j .ram_image2.text -j .ram_image2.rodata -j .ram.data -Obinary $(ELFFILE) $(RAM2_IMAGE)
-	$(PICK) 0x$(RAM2_START_ADDR) 0x$(RAM2_END_ADDR) $(RAM2_IMAGE) $(RAM2NS_IMAGE) body+reset_offset
+#	@echo "Create image2ns ($(RAM2NS_IMAGE))"
+##	@echo "==========================================================="
+#	mkdir -p $(BIN_DIR)
+#	rm -f $(RAM2_IMAGE) $(RAM2NS_IMAGE)
+#	$(eval RAM2_START_ADDR = $(shell grep __ram_image2_text $(NMAPFILE) | grep _start__ | awk '{print $$1}'))
+#	$(eval RAM2_END_ADDR = $(shell grep __ram_image2_text $(NMAPFILE) | grep _end__ | awk '{print $$1}'))
+#	$(if $(RAM2_START_ADDR),,$(error "Not found __ram_image2_text_start__!"))
+#	$(if $(RAM2_END_ADDR),,$(error "Not found __ram_image2_text_end__!"))
+#	$(OBJCOPY) -j .image2.start.table -j .ram_image2.text -j .ram_image2.rodata -j .ram.data -Obinary $(ELFFILE) $(RAM2_IMAGE)
+#	$(PICK) 0x$(RAM2_START_ADDR) 0x$(RAM2_END_ADDR) $(RAM2_IMAGE) $(RAM2NS_IMAGE) body+reset_offset
 
 $(RAM3_IMAGE): $(ELFFILE) $(NMAPFILE) 
 	@echo "==========================================================="
@@ -273,6 +274,7 @@ $(RAM3_IMAGE): $(ELFFILE) $(NMAPFILE)
 $(ELFFILE):
 	$(error Falsher: file $@ not found)
 
+
 clean:
 	@rm -f $(BIN_DIR)/*.bin
-	
+		
