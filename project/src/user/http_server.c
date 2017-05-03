@@ -25,6 +25,9 @@
 #include "captdns.h"
 
 #include "http_server.h"
+#include "get_espfs_image_addr.h"
+
+
 
 
 
@@ -215,7 +218,14 @@ void user_start(void)
 
 	//rtl_printf("[Before espfsInit]: RAM heap\t%d bytes\tTCM heap\t%d bytes\n",
 	//		xPortGetFreeHeapSize(), tcm_heap_freeSpace());
+#ifdef FLASH_APP_BASE
 	e=espFsInit((void*)FLASH_APP_BASE);
+#else
+#ifndef RTLHTTPD_IMAGE_NUM
+#define RTLHTTPD_IMAGE_NUM 0
+#endif
+	e=espFsInit((void*)get_espfs_image_addr(RTLHTTPD_IMAGE_NUM)+8);
+#endif
 
 	//rtl_printf("[After espfsInit]: RAM heap\t%d bytes\tTCM heap\t%d bytes\n",
 	//		xPortGetFreeHeapSize(), tcm_heap_freeSpace());

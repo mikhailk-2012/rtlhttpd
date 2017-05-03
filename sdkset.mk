@@ -398,6 +398,7 @@ BOOT_C += project/src/rtl_boot_s.c
 #user main
 ADD_SRC_C += project/src/user/main.c
 ADD_SRC_C += project/src/user/http_server.c
+ADD_SRC_C += project/src/user/get_espfs_image_addr.c
 ADD_SRC_C += project/src/user/cgi-test.c
 ADD_SRC_C += project/src/user/cgiwifi_rtl.c
 INCLUDES += project/inc/user
