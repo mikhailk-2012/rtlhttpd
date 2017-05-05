@@ -1,15 +1,14 @@
 var RTW_SECURITY ={
-	0			:"OPEN",
-	1			:"WEP_PSK",
-	32769		:"WEP_SHARED",
-	2097154		:"WPA_TKIP_PSK",
-	2097156		:"WPA_AES_PSK",
-	4194308		:"WPA2_AES_PSK",
-	4194306		:"WPA2_TKIP_PSK",
-	4194310		:"WPA2_MIXED_PSK",
-	6291456		:"WPA_WPA2_MIXED",
-	268435456	:"WPS_OPEN",
-	268435460	:"WPS_SECURE"
+	0 :" Open",
+	1 :" WEP with open authentication",
+	2 :" WEP with shared authentication",
+	3 :" WPA with TKIP",
+	4 :" WPA with AES",
+	5 :" WPA2 with TKIP",
+	6 :" WPA2 with AES",
+	7 :" WPA2 with AES & TKIP",
+	8 :" WPA/WPA2",
+	9 :"Unknown"
 };
 
 function createInputForAp(ap) {
@@ -66,11 +65,11 @@ function scanAPs() {
 				for (var i=0; i<data.result.APs.length; i++) {
 					if (data.result.APs[i].essid=="" && data.result.APs[i].rssi==0) continue;
 					//$("#aps").appendChild(createInputForAp(data.result.APs[i]));
-					createInputForAp(data.result.APs[i]);					
+					createInputForAp(data.result.APs[i]);
 				}				
 				//window.setTimeout(scanAPs, 20000);
 			} else {
-				window.setTimeout(scanAPs, 1000);
+				window.setTimeout(scanAPs, 1000);				
 			}
 		}
 	}

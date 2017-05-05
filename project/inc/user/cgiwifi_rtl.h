@@ -3,6 +3,11 @@
 
 #include "httpd.h"
 
+typedef struct {
+	uint8_t ap_count;
+
+} cgiWifiScanData_t;
+
 httpd_cgi_state cgiWiFiScan(HttpdConnData *connData);
 httpd_cgi_state tplWlan(HttpdConnData *connData, char *token, void **arg);
 httpd_cgi_state cgiWiFi(HttpdConnData *connData);

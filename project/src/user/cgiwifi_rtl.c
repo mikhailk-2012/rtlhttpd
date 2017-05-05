@@ -11,45 +11,24 @@ Cgi/template routines for the /wifi url.
  * ----------------------------------------------------------------------------
  */
 
+#include "user_config.h"
 
-//#include <esp8266.h>
+#include "autoconf.h"
 #include "FreeRTOS.h"
-#include "wifi_conf.h"
-#include "wifi_structures.h"
+#include "task.h"
+#include "diag.h"
+#include "lwip/tcp.h"
+#include "flash_eep.h"
+#include "device_lock.h"
+#include "wifi_api.h"
 
 #include "platform.h"
 #include "soc_rtl8710_httpd_func.h"
 #include "cgiwifi_rtl.h"
-#include "wc_mgr.h"
 
 
 //Enable this to disallow any changes in AP settings
 //#define DEMO_MODE
-
-//WiFi access point data
-/*
-typedef struct {
-	char ssid[32];
-	char bssid[8];
-	int channel;
-	char rssi;
-	char enc;
-} ApData;
-
-//Scan result
-typedef struct {
-	char scanInProgress; //if 1, don't access the underlying stuff from the webpage.
-	ApData **apData;
-	int noAps;
-} ScanResultData;
-
-//Static scan status storage.
-static ScanResultData cgiWifiAps;
- */
-extern rtw_mode_t wifi_mode;
-rtw_network_info_t wifi;
-
-
 
 
 
@@ -62,6 +41,8 @@ rtw_network_info_t wifi;
 static int connTryStatus=CONNTRY_IDLE;
 //Temp store for new ap info.
 static rtw_network_info_t stconf;
+
+extern unsigned char wifi_run_mode;
 
 #if 0
 //static os_timer_t resetTimer;
@@ -230,8 +211,8 @@ httpd_cgi_state cgiWiFiSetApSSID(HttpdConnData *connData) {
 	char *buff;
 
 	buff=rtw_zmalloc(128);
-		if (buff ==NULL)
-			return HTTPD_CGI_DONE;
+	if (buff ==NULL)
+		return HTTPD_CGI_DONE;
 	int len=httpdFindArg(connData->getArgs, "name", buff, sizeof(buff));
 	if (len>0) {
 		int i;
@@ -243,13 +224,13 @@ httpd_cgi_state cgiWiFiSetApSSID(HttpdConnData *connData) {
 		buff[i] = 0;
 
 		info("Setting SSID to %s", buff);
-/*
+		/*
 		struct softap_config wificfg;
 		wifi_softap_get_config(&wificfg);
 		sprintf((char *) wificfg.ssid, buff);
 		wificfg.ssid_len = strlen((char *) wificfg.ssid);
 		wifi_softap_set_config(&wificfg);
-*/
+		 */
 	}
 	vPortFree(buff);
 
@@ -262,6 +243,7 @@ httpd_cgi_state cgiWiFiSetApSSID(HttpdConnData *connData) {
 httpd_cgi_state cgiWiFiConnect(HttpdConnData *connData) {
 	char *essid;
 	char *passwd;
+	int essid_len, passwd_len;
 	//static os_timer_t reassTimer;
 
 	if (connData->conn==NULL) {
@@ -270,21 +252,47 @@ httpd_cgi_state cgiWiFiConnect(HttpdConnData *connData) {
 	}
 
 	essid=rtw_zmalloc(128);
-	if (essid ==NULL)
+	if (essid ==NULL){
+		httpdStartResponse(connData, 500);
+		httpdEndHeaders(connData);
+		httpdSend(connData, "Server error: malloc failed!", -1);
 		return HTTPD_CGI_DONE;
+	}
 	passwd=rtw_zmalloc(128);
-	if (passwd ==NULL)
+	if (passwd ==NULL) {
+		httpdStartResponse(connData, 500);
+		httpdEndHeaders(connData);
+		httpdSend(connData, "Server error: malloc failed!", -1);
 		goto cgiWiFiConnect_exit;
+	}
 
-	httpdFindArg(connData->post->buff, "essid", essid, 128);
-	httpdFindArg(connData->post->buff, "passwd", passwd, 128);
+	essid_len = httpdFindArg(connData->post->buff, "essid", essid, 128);
+	if (essid_len <=0)
+		goto cgiWiFiConnect_exit;
+	if (essid_len >NDIS_802_11_LENGTH_SSID)
+		essid_len = NDIS_802_11_LENGTH_SSID;
+	essid[essid_len]=0x00;
 
-	strncpy((char*)stconf.ssid.val, essid, 32);
-	stconf.ssid.val[32]=0x00;
-	stconf.ssid.len=strlen(stconf.ssid.val);
-	strncpy((char*)stconf.password, passwd, 64);
-	stconf.password_len=strlen(passwd);
-	httpd_printf("Try to connect to AP %s pw %s\n", essid, passwd);
+	passwd_len = httpdFindArg(connData->post->buff, "passwd", passwd, 128);
+	if (passwd_len <=0)
+		goto cgiWiFiConnect_exit;
+	if (passwd_len >IW_PASSPHRASE_MAX_SIZE)
+		passwd_len = IW_PASSPHRASE_MAX_SIZE;
+	passwd[passwd_len]=0x00;
+
+	strncpy((char*)wifi_st_cfg.ssid, essid, essid_len);
+	wifi_st_cfg.ssid[essid_len]=0x00;
+	strncpy((char*)wifi_st_cfg.password, passwd, passwd_len);
+	wifi_st_cfg.password[passwd_len]=0x00;
+
+	rtl_printf("ssid=\"%s\"\n", wifi_st_cfg.ssid);
+	rtl_printf("passs=\"%s\"\n", wifi_st_cfg.password);
+
+	wifi_run(wifi_run_mode);
+
+	//httpdRedirect(connData, "connecting.html");
+
+
 	/*
 	//Schedule disconnect/connect
 	os_timer_disarm(&reassTimer);
@@ -297,12 +305,14 @@ httpd_cgi_state cgiWiFiConnect(HttpdConnData *connData) {
 	httpdRedirect(connData, "connecting.html");
 #endif
 	 */
-	httpdRedirect(connData, "connecting.html");
 
-	vPortFree(passwd);
+
 
 	cgiWiFiConnect_exit:
-	vPortFree(essid);
+	if (passwd !=NULL)
+		vPortFree(passwd);
+	if (essid !=NULL)
+		vPortFree(essid);
 	return HTTPD_CGI_DONE;
 }
 
@@ -377,13 +387,13 @@ httpd_cgi_state cgiWiFiConnStatus(HttpdConnData *connData) {
 static void print_scan_result( rtw_scan_result_t* record )
 {
 	//rtw_scan_result_my_t * record_my = (rtw_scan_result_my_t *)record;
-    RTW_API_INFO( ( "%s\t ", ( record->bss_type == RTW_BSS_TYPE_ADHOC ) ? "Adhoc" : "Infra" ) );
-    RTW_API_INFO( ( MAC_FMT, MAC_ARG(record->BSSID.octet) ) );
-    RTW_API_INFO( ( " %d\t ", record->signal_strength ) );
-    RTW_API_INFO( ( " 0x%x\t  ", record->channel) );
-    RTW_API_INFO( ( " %d\t  ", record->wps_type ) );
-    RTW_API_INFO( ( " 0x%x\t", record->security ) );
-    /*RTW_API_INFO( ( "%s\t\t ", ( record_my->security == RTW_SECURITY_OPEN ) ? "Open" :
+	RTW_API_INFO( ( "%s\t ", ( record->bss_type == RTW_BSS_TYPE_ADHOC ) ? "Adhoc" : "Infra" ) );
+	RTW_API_INFO( ( MAC_FMT, MAC_ARG(record->BSSID.octet) ) );
+	RTW_API_INFO( ( " %d\t ", record->signal_strength ) );
+	RTW_API_INFO( ( " 0x%x\t  ", record->channel) );
+	RTW_API_INFO( ( " %d\t  ", record->wps_type ) );
+	RTW_API_INFO( ( " 0x%x\t", record->security ) );
+	/*RTW_API_INFO( ( "%s\t\t ", ( record_my->security == RTW_SECURITY_OPEN ) ? "Open" :
                                  ( record_my->security == RTW_SECURITY_WEP_PSK ) ? "WEP" :
                                  ( record_my->security == RTW_SECURITY_WPA_TKIP_PSK ) ? "WPA TKIP" :
                                  ( record_my->security == RTW_SECURITY_WPA_AES_PSK ) ? "WPA AES" :
@@ -393,13 +403,19 @@ static void print_scan_result( rtw_scan_result_t* record )
                                  ( record_my->security == RTW_SECURITY_WPA_WPA2_MIXED ) ? "WPA/WPA2 AES" :
                                  "Unknown" ) ); */
 
-    RTW_API_INFO( ( " %s ", record->SSID.val ) );
-    RTW_API_INFO( ( "\r\n" ) );
+	RTW_API_INFO( ( " %s ", record->SSID.val ) );
+	RTW_API_INFO( ( "\r\n" ) );
 }
 #endif
+
+
+
+
+#if 0
 static rtw_scan_result_t *scanresult   = NULL;
 static volatile uint8_t ap_scan_state =0;
 static volatile uint16_t ApNum =0;
+
 
 static rtw_result_t ap_scan_result_handler( rtw_scan_handler_result_t* malloced_scan_result)
 {
@@ -420,68 +436,120 @@ static rtw_result_t ap_scan_result_handler( rtw_scan_handler_result_t* malloced_
 	}
 	return RTW_SUCCESS;
 }
+#endif
+
+uint16_t jsonCodeEscape(uint8_t *d, uint8_t *s, uint16_t lens)
+{
+	uint16_t ret = 0;
+	if (s != NULL) {
+
+		while ((lens--) && (*s != 0x00)) {
+			switch (*s) {
+			case 0x5c:  // '\'
+				*d++ = 0x5c;
+				*d++ = *s++;
+				ret +=2;
+				break;
+			case '"':
+				*d++ = 0x5c;
+				*d++ = *s++;
+				ret +=2;
+			default:
+				*d++ = *s++;
+				ret ++;
+			} // switch
+		}  // while
+	}
+
+	*d = 0x00;
+	return ret;
+}
 
 //This CGI is called from the bit of AJAX-code in wifi.tpl. It will initiate a
 //scan for access points and if available will return the result of an earlier scan.
 //The result is embedded in a bit of JSON parsed by the javascript in wifi.tpl.
 httpd_cgi_state cgiWiFiScan(HttpdConnData *connData) {
-
-	int pos=(int)connData->cgiData;
-	int len, totlen;
 	char *buff;
+	int len;
+	cgiWifiScanData_t * wifiscan_data=(cgiWifiScanData_t*)connData->cgiData;
+	web_scan_handler_t * pwscn_rec = &web_scan_handler_ptr;
 
 	buff=rtw_zmalloc(1024);
-	if (buff ==NULL)
+	if (buff == NULL) {
+		httpdStartResponse(connData, 500);
+		httpdEndHeaders(connData);
+		httpdSend(connData, "Server error: malloc failed!", -1);
 		return HTTPD_CGI_DONE;
+	}
 
-	if (pos ==0) {
+	if (wifiscan_data == NULL) {
+		wifiscan_data = rtw_zmalloc(sizeof(cgiWifiScanData_t));
+		if (wifiscan_data == NULL) {
+			httpdStartResponse(connData, 500);
+			httpdEndHeaders(connData);
+			httpdSend(connData, "Server error: malloc failed!", -1);
+			goto wifi_scan_exit;
+		}
+
+		connData->cgiData = wifiscan_data;
 		httpdStartResponse(connData, 200);
 		httpdHeader(connData, "Content-Type", "text/json");
 		httpdEndHeaders(connData);
-	}
-	if (scanresult == NULL) {
-		//Start a new scan.
-		scanresult = rtw_zmalloc(AP_SCAN_LIST_SIZE * sizeof(rtw_scan_result_t));   // 32 * 0x40 = 2048bytes
-		if (scanresult == NULL)
-			goto wifi_scan_exit;
 
-		ap_scan_state = 1;
-		ApNum =0;
-		wifi_scan_networks(ap_scan_result_handler, (void*)scanresult);
+		if (pwscn_rec->flg ==0) {
+			api_wifi_scan(NULL);   // start new scan
+			wifi_set_timer_scan(10000);
+		}
 	}
 
-	if (ap_scan_state ==1) {
+	if (pwscn_rec->flg ==1) {
 		//We're still scanning. Tell Javascript code that.
 		len=sprintf(buff, "{\n \"result\": { \n\"inProgress\":1\n }\n}\n");
 		httpdSend(connData, buff, len);
+		vPortFree(buff);
+		return HTTPD_CGI_DONE;
 	}
 	else {
 		//Scan completed. Send AP list
-		if (pos==0) {
+		if (wifiscan_data->ap_count ==0) {
 			len=sprintf(buff, "{\n \"result\": { \n\"inProgress\":0, \n\"APs\": [\n");
 			httpdSend(connData, buff, len);
 		}
-		while (pos < ApNum) {
+		while (wifiscan_data->ap_count < pwscn_rec->ap_count) {
+			rtw_scan_result_t *scanresult = &pwscn_rec->ap_details[wifiscan_data->ap_count];
+			uint8_t ssid[32*2 + 1];
+
+			len = scanresult->SSID.len;
+			if (len > 32) len = 32;
+			jsonCodeEscape(ssid, &scanresult->SSID.val, len);
+
 			len = sprintf(buff, "{\"essid\": \"%s\", \"bssid\": \"" MAC_FMT "\", \"rssi\": %d, \"enc\": %d, \"channel\": %d }%s\n",
-					scanresult[pos].SSID.val, MAC_ARG(scanresult[pos].BSSID.octet),
-					scanresult[pos].signal_strength,
-					scanresult[pos].security,
-					scanresult[pos].channel,
-					(pos == ApNum-1)? "":",");
-			buff[len]=0x00;
-			//rtl_printf("%s\n", buff);
-			if (httpdSend(connData, buff, len))
-				connData->cgiData = (void*)pos+1;
-			vPortFree(buff);
-			return HTTPD_CGI_MORE;
+					ssid, MAC_ARG(scanresult->BSSID.octet),
+					scanresult->signal_strength,
+					rtw_security_to_idx(scanresult->security),
+					scanresult->channel,
+					(wifiscan_data->ap_count == pwscn_rec->ap_count-1)? "":",");
+
+			if (len > httpGetSendBuffLength(connData)-6) {
+				vPortFree(buff);
+				return HTTPD_CGI_MORE;
+			}
+
+			//buff[len]=0x00;
+			//rtl_printf("%s", buff);
+
+			httpdSend(connData, buff, len);
+			wifiscan_data->ap_count++;
 		}
 		len=sprintf(buff, "]\n}\n}\n");
 		httpdSend(connData, buff, len);
-		vPortFree(scanresult);
-		scanresult = NULL;
 	}
 
 	wifi_scan_exit:
+
+	if (wifiscan_data !=NULL)
+		vPortFree(wifiscan_data);
+
 	vPortFree(buff);
 	return HTTPD_CGI_DONE;
 }
